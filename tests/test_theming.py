@@ -97,13 +97,13 @@ APP_TEXT = (
        for bg in ("bg", "surface", "surface-subtle", "surface-selected")]
     + [("text-primary", "accent-subtle"),            # a button's label on its fill,
        ("text-primary", "accent-subtle-hover")]      # and on its hover
-    + [("text-subtle", "surface"), ("text-subtle", "surface-subtle"),
+    # The side panel is not a card any more: its copy sits on the page, so
+    # every pairing it makes is checked on bg as well as on the surfaces.
+    + [("text-subtle", "bg"), ("text-subtle", "surface"), ("text-subtle", "surface-subtle"),
        ("text-subtle", "surface-selected"),          # the arrows between badges
-       ("text-muted", "notice-subtle"), ("text-primary", "notice-subtle"),
-       ("accent", "notice-subtle"), ("accent-hover", "notice-subtle"),
-       ("accent-hover", "surface"),                  # the browser-build banner and note
+       ("accent-hover", "bg"), ("accent-hover", "surface"),   # the banner's and the note's links
        ("success", "success-subtle"), ("warning", "warning-subtle"),
-       ("neutral", "neutral-subtle"), ("neutral", "surface"),   # tags, the trip note
+       ("neutral", "neutral-subtle"), ("neutral", "bg"), ("neutral", "surface"),   # tags, the trip note
        ("text-on-accent", "accent"), ("danger", "bg"), ("danger", "surface")]
 )
 APP_UI = (
@@ -112,10 +112,10 @@ APP_UI = (
     [("border-control", bg) for bg in ("bg", "surface", "surface-subtle", "surface-selected")]
     + [("border-strong", "bg"), ("border-strong", "surface")]   # the contract's own promise
     + [("accent", "bg"), ("accent", "surface"), ("accent", "surface-subtle"),   # focus, chosen option
-       ("warning", "surface"),                       # a wait step's dot
+       ("warning", "bg"), ("warning", "surface"),    # a wait step's dot
        ("compass-north", "surface-subtle"),          # the needle
        ("neutral", "surface-subtle"),                # the compass hub
-       ("notice", "notice-subtle")]                  # the browser-build banner's rule
+       ("notice", "bg")]                             # the browser-build banner's rule
 )
 WRITEUP_TEXT = (
     [(fg, bg) for fg in ("text-primary", "text-muted", "text-subtle")
@@ -123,9 +123,11 @@ WRITEUP_TEXT = (
     + [("text-primary", "surface-subtle"),           # code and the trip sample
        ("accent", "surface"), ("accent", "bg"),      # step numbers, a pressed button
        ("success", "surface"), ("danger", "surface"),
+       ("success", "bg"), ("danger", "bg"),          # status flags, now on the page
        ("text-on-warning", "warning"), ("text-on-accent", "accent")]
 )
-WRITEUP_UI = [("accent", "track"), ("accent", "bg"), ("accent", "surface")]   # bars, focus
+WRITEUP_UI = [("accent", "track"), ("accent", "bg"), ("accent", "surface"),   # bars, focus
+              ("border-strong", "bg"), ("border-strong", "surface")]   # a button's edge
 
 PAGES = {
     "app": (lambda: read(APP_CSS), lambda: read(TEMPLATE), APP_TEXT, APP_UI),

@@ -6,7 +6,8 @@
    tokens style.css defines, so it follows the page's theme with no block of
    its own.
 
-   The banner is deliberately not decorative. A page that computes travel
+   The banner is deliberately not decorative, and not a box: one rule down
+   its left edge marks it, and the copy sits on the page. A page that computes travel
    times from a model and a page that computes them from a live feed look
    identical, and the reader cannot tell which one they have unless it is
    written down.
@@ -14,11 +15,8 @@
 
 .staticBanner {
   margin: var(--space-4) 0 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
+  padding: 0 0 0 var(--space-4);
   border-left: 3px solid var(--color-notice);
-  border-radius: var(--radius-md);
-  background: var(--color-notice-subtle);
   color: var(--color-text-muted);
   font-size: var(--text-ui);
   line-height: var(--leading-body);
