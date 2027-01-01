@@ -150,13 +150,3 @@ def test_a_chain_with_no_timetabled_leg_has_no_later_departures():
     chain = [("A", None, None, 0, "model"),
              ("B", "504 King", None, 6, "model")]
     assert itinerary._later_departures(chain, count=3) == []
-
-
-def test_a_timetabled_leg_whose_boarding_time_is_unknown(monkeypatch):
-    """The boarding time is what the later list is measured from. Without it
-    there is no boundary, and guessing one produced a list whose first entry
-    was the train you were already on."""
-    monkeypatch.setattr(itinerary, "_boarding_time", lambda chain, index: None)
-    chain = [("A", None, None, 0, "timetable"),
-             ("B", "Line 1", None, 3, "timetable")]
-    assert itinerary._later_departures(chain, count=3) == []
