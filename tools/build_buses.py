@@ -56,7 +56,9 @@ from collections import Counter, defaultdict
 PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJ)
 
-from feeds.gtfs import rows, to_seconds                 # noqa: E402
+from feeds.gtfs import (ROUTE_TYPE_BUS, rows,          # noqa: E402
+                        stop_positions, to_seconds)
+from network.graph import WALK_KMH                      # noqa: E402
 from trips.geo import metres                            # noqa: E402
 
 OUTPUT = os.path.join(PROJ, "network", "bus_routes.json")
@@ -86,11 +88,19 @@ TRANSFER_MINUTES = 3
 MIN_HOP_MIN = 1
 MAX_HOP_MIN = 40
 
+# A scheduled gap between consecutive stops longer than this is not a hop --
+# it is a layover, or a trip running past the end of the timetable.
+MAX_SCHEDULED_HOP_SECONDS = 3600
+
+# Where the timetable gives no usable time between two kept stops: roughly a
+# city bus's average speed, stops included.
+BUS_KMH = 18.0
+
 
 def busiest_bus_routes(archive, limit):
     """The `limit` bus routes with the most trips."""
     routes = {r["route_id"]: r for r in rows(archive, "routes.txt")
-              if r.get("route_type") == "3"}
+              if r.get("route_type") == ROUTE_TYPE_BUS}
     counts = Counter()
     for trip in rows(archive, "trips.txt"):
         if trip["route_id"] in routes:
@@ -150,7 +160,7 @@ def median_hops(per_trip, route_of_trip):
         route_id = route_of_trip[trip_id]
         ordered = sorted(stops)
         for (_s1, a, t1), (_s2, b, t2) in zip(ordered, ordered[1:]):
-            if 0 < t2 - t1 < 3600:
+            if 0 < t2 - t1 < MAX_SCHEDULED_HOP_SECONDS:
                 gaps[(route_id, a, b)].append(t2 - t1)
     return {key: statistics.median(values) for key, values in gaps.items()}
 
@@ -186,11 +196,10 @@ def hop_minutes(route_id, kept, hops, positions):
     out = []
     for (a, ta), (b, tb) in zip(kept, kept[1:]):
         scheduled = tb - ta
-        if not (0 < scheduled < 3600):
-            # No usable timetable difference: 18 km/h is roughly a city bus
-            # including stops.
+        if not (0 < scheduled < MAX_SCHEDULED_HOP_SECONDS):
+            # No usable timetable difference: distance at BUS_KMH instead.
             km = metres(*positions[a][:2], *positions[b][:2]) / 1000.0
-            scheduled = km / 18.0 * 3600
+            scheduled = km / BUS_KMH * 3600
         minutes = int(round(scheduled / 60.0))
         out.append(max(MIN_HOP_MIN, min(MAX_HOP_MIN, minutes)))
     return out
@@ -257,9 +266,7 @@ def _add_crossings(out_routes, transfers):
 
 def build(zip_path, route_limit, spacing):
     archive = zipfile.ZipFile(zip_path)
-    positions = {s["stop_id"]: (float(s["stop_lat"]), float(s["stop_lon"]),
-                                s["stop_name"])
-                 for s in rows(archive, "stops.txt")}
+    positions = stop_positions(archive)
 
     chosen = busiest_bus_routes(archive, route_limit)
     wanted = {route["route_id"] for route in chosen}
@@ -280,9 +287,6 @@ def build(zip_path, route_limit, spacing):
     from network import nodes as all_nodes
     existing = {node_id: node for node_id, node in all_nodes.items()
                 if node["mode"] != "bus"}
-    out_routes, transfers = [], []
-    seen_ids = set()
-
     out_routes, transfers = [], []
     seen_ids = set()
     for route in chosen:
@@ -457,7 +461,7 @@ def _stitch_islands(out_routes, transfers, existing, existing_adj):
         # Always found: the mainland holds the first hand-built node, which
         # has a position, so an island always has somewhere to walk to.
         node_id, other, distance = best
-        walk = max(TRANSFER_MINUTES, int(round(distance / 1000.0 / 4.8 * 60)))
+        walk = max(TRANSFER_MINUTES, int(round(distance / 1000.0 / WALK_KMH * 60)))
         transfers.append([node_id, other, walk])
         link(node_id, other)
         reachable |= island
