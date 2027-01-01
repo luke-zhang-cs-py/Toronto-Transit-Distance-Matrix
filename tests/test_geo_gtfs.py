@@ -181,3 +181,6 @@ def test_both_build_tools_use_the_shared_helpers():
         assert module.rows is gtfs.rows
         assert module.to_seconds is gtfs.to_seconds
         assert module.metres is geo.metres
+        # The bus builder read stops.txt with its own copy of this, inline in
+        # build(), which no `def` check could see.
+        assert module.stop_positions is gtfs.stop_positions

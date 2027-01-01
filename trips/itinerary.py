@@ -567,10 +567,11 @@ def _later_departures(chain, count):
     for index in range(1, len(chain)):
         _node_id, line, _reached, _wait, source = chain[index]
         if line and line != TRANSFER_LINE and source == "timetable":
-            departure = _boarding_time(chain, index)
-            if departure is None:
-                return []
-            after = departure + dt.timedelta(seconds=1)
+            # _boarding_time always has an answer: the previous arrival plus
+            # the wait, both on the chain. An `if departure is None` guard
+            # used to sit here, reachable only by a test that patched
+            # _boarding_time to return None.
+            after = _boarding_time(chain, index) + dt.timedelta(seconds=1)
             return [when.strftime(CLOCK)
                     for when in schedule.departures_after(chain[index - 1][0], line,
                                                           after, limit=count)]

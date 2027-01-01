@@ -74,6 +74,13 @@ MAX_LATER = 8
 
 DEPART_AT_FORMS = "'departAt' must be \"HH:MM\", an ISO timestamp, or \"now\"."
 
+# The years a departure may fall in: every year datetime can hold but the
+# first and the last. The planner converts an offset to Toronto, looks a day
+# either side for timetabled services and adds the trip -- months of walking,
+# from the far side of the world -- and at either end of the calendar one of
+# those steps overflowed. A year's margin keeps all of them inside it.
+DEPART_YEARS = (dt.MINYEAR + 1, dt.MAXYEAR - 1)
+
 
 class BadRequest(Exception):
     """Something wrong with the request body that the caller can fix."""
@@ -97,6 +104,10 @@ def _coord(body, key, low, high):
         raise BadRequest(f"'{key}' is required.")
     try:
         value = float(body[key])
+    except OverflowError:
+        # An integer too long for a float. JSON sets no limit on a number's
+        # size and Python parses one exactly, so this reaches float() intact.
+        raise BadRequest(f"'{key}' must be between {low:g} and {high:g}.")
     except (TypeError, ValueError):
         raise BadRequest(f"'{key}' must be a number.")
     if not math.isfinite(value):
@@ -143,14 +154,19 @@ def _depart_at(body):
         moment = dt.datetime.fromisoformat(text)
     except ValueError:
         raise BadRequest(DEPART_AT_FORMS)
+    first, last = DEPART_YEARS
+    if not (first <= moment.year <= last):
+        raise BadRequest(f"'departAt' must be in a year from {first} to {last}.")
     return schedule.to_local(moment).replace(second=0, microsecond=0)
 
 
 def _count(body, key, default, low, high):
     value = body.get(key, default) if isinstance(body, dict) else default
+    # OverflowError is int() of an infinity, which Python's JSON parser reads
+    # from `Infinity` and from a literal as large as 1e400.
     try:
         value = int(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise BadRequest(f"'{key}' must be a whole number.")
     if not (low <= value <= high):
         raise BadRequest(f"'{key}' must be between {low} and {high}.")

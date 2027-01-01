@@ -130,6 +130,25 @@ def test_every_name_the_page_writes_as_html_is_escaped():
     assert not raw, "names interpolated into markup unescaped: %r" % raw
 
 
+@pytest.mark.parametrize("page", ["templates/index.html", "docs/app/index.html",
+                                  "docs/index.html"])
+def test_everything_the_pages_load_from_another_origin_is_pinned(page):
+    """Leaflet and its heat plugin come from cdnjs, and the page runs them
+    with the same access as its own scripts. Without an integrity hash a
+    changed file on the CDN -- compromised, or just replaced -- runs
+    unchecked; with one the browser refuses anything but the bytes this
+    repository was written against."""
+    html = read(os.path.join(ROOT, *page.split("/")))
+    tags = re.findall(r"<(?:script|link)\b[^>]*\b(?:src|href)=\"https?://[^\"]+\"[^>]*>",
+                      html)
+    loaded = [tag for tag in tags
+              if tag.startswith("<script") or 'rel="stylesheet"' in tag]
+    unpinned = [tag for tag in loaded
+                if not re.search(r'\bintegrity="sha(256|384|512)-[A-Za-z0-9+/=]+"', tag)
+                or 'crossorigin="anonymous"' not in tag]
+    assert not unpinned, "loaded from another origin without a hash: %r" % unpinned
+
+
 # Just enough browser for the page scripts to load in Node: every element is
 # a record of what was written to it and which listeners it was given, and
 # everything else (Leaflet, the map) accepts any call and returns more of
@@ -207,6 +226,36 @@ const trips = () => pending.filter((p) => p.url === '/api/trips');
     assert out["tripAfterNewTrip"] is None, "the minute timer would replan it"
     assert out["optionsAfterFailure"] == 0
     assert "did not answer" in out["noteAfterFailure"]
+
+
+def test_only_the_latest_origins_reach_is_painted(tmp_path):
+    """The same race as the trip planner's, on the map. Two clicks in quick
+    succession put two /api/reach requests in flight, and the first click's
+    answer, arriving second, painted its times around the second click's
+    marker -- with the "nearest stop" and the furthest-reach figure worked
+    out from the wrong origin. Left for later in the 5 October audit."""
+    source = read(os.path.join(ROOT, "static", "js", "app.js"))
+    probe = PAGE_STUBS + source + r"""
+NETWORK = { nodes: { a: { name: 'Stop A', lat: 43.60, lon: -79.40 },
+                     b: { name: 'Stop B', lat: 43.70, lon: -79.30 } }, edges: [] };
+const reaches = () => pending.filter((p) => p.url === '/api/reach');
+const answer = (request, times) =>
+  request.resolve({ ok: true, json: async () => ({ times, live: false }) });
+(async () => {
+  const first = setOrigin(43.60, -79.40);
+  const second = setOrigin(43.70, -79.30);
+  answer(reaches()[1], { b: 2.0, a: 9.0 });
+  await second;
+  answer(reaches()[0], { a: 1.0, b: 9.0 });
+  await first;
+  console.log(JSON.stringify({ times: currentTimes, origin: originLatLng,
+                               nearest: element('stName').textContent }));
+})();
+"""
+    out = run_node(tmp_path, probe)
+    assert out["origin"] == {"lat": 43.70, "lon": -79.30}
+    assert out["times"] == {"b": 2.0, "a": 9.0}, "the older answer replaced the newer"
+    assert out["nearest"] == "Stop B"
 
 
 def test_a_working_compass_does_not_ask_to_be_recalibrated(tmp_path):

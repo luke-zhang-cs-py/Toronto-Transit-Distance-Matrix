@@ -127,6 +127,35 @@ def test_the_feed_falls_back_to_curl(monkeypatch):
     assert realtime._fetch("http://example.invalid/feed") == b"curl-bytes"
 
 
+def test_a_read_cut_off_part_way_falls_back_to_curl(monkeypatch):
+    """IncompleteRead is an http.client.HTTPException, not an OSError, so it
+    went straight past urllib's except clause -- the archive download had
+    this fixed on 27 September, the live feed had not. It escaped _fetch and
+    _feed, so refresh() raised before updating anything: app.main() died at
+    startup, and the background refresher logged it and left the previous
+    reading standing, still marked live, with no age limit applied."""
+    import http.client
+
+    class CutOff:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self):
+            raise http.client.IncompleteRead(b"\x0a\x0dpartial")
+
+    monkeypatch.setattr(urllib.request, "urlopen",
+                        lambda url, timeout=None: CutOff())
+    monkeypatch.setattr(
+        subprocess, "run",
+        lambda args, capture_output=None, timeout=None:
+        subprocess.CompletedProcess(args, 0, stdout=b"curl-bytes"))
+
+    assert realtime._fetch("http://example.invalid/feed") == b"curl-bytes"
+
+
 def test_curl_returning_nothing_is_none_not_empty_bytes(monkeypatch):
     """An empty body must not be handed on as if it were a feed; the parser
     would report a corrupt message for what is really a failed fetch."""

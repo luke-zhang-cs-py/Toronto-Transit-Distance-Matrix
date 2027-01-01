@@ -168,6 +168,12 @@ function paintNodes(){
   document.getElementById('stCount').textContent = count + ' of ' + Object.keys(NETWORK.nodes).length;
 }
 
+/* Only the latest origin's reach is painted, for the reason tripRequest
+ * below gives: two quick clicks put two /api/reach requests in flight, and
+ * the first click's answer, arriving second, painted its times around the
+ * second click's marker. */
+let reachRequest = 0;
+
 async function setOrigin(lat, lon){
   stage = 'destination';
   document.getElementById('modeflagText').textContent = 'Click again to set a destination';
@@ -181,9 +187,11 @@ async function setOrigin(lat, lon){
   originMarker = L.circleMarker([lat,lon], {radius:9, color:'#fff', weight:2,
     fillColor:'#7DB4E6', fillOpacity:1}).addTo(map);
 
+  const asked = ++reachRequest;
   const res = await fetch('/api/reach', {method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({lat, lon})});
   const reach = await res.json();
+  if(asked !== reachRequest) return;
   currentTimes = reach.times;
   setLiveBadge(reach.live);
   renderScale();

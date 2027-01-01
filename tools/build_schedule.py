@@ -41,6 +41,7 @@ Usage
 """
 
 import argparse
+import datetime as dt
 import json
 import os
 import sys
@@ -220,7 +221,6 @@ def load_services(archive):
     except KeyError:
         pass
 
-    import datetime as dt
     days = ("monday", "tuesday", "wednesday", "thursday", "friday",
             "saturday", "sunday")
     by_date = {}
@@ -341,7 +341,14 @@ def main():
     zip_path = args.zip
     if zip_path is None:
         zip_path = os.path.join(PROJ, "_gtfs.zip")
-        if not os.path.exists(zip_path):
+        if os.path.exists(zip_path):
+            # Reused rather than downloaded again -- which is also how a
+            # rebuild after TTC's next release can quietly rebuild the last
+            # board period. So it says how old the archive is.
+            saved = dt.date.fromtimestamp(os.path.getmtime(zip_path))
+            log(f"reusing the archive downloaded {saved:%Y-%m-%d}; "
+                f"delete {zip_path} to fetch TTC's current release")
+        else:
             log(f"downloading {GTFS_URL}")
             if not fetch(GTFS_URL, zip_path):
                 log("could not download the GTFS archive")

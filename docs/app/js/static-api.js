@@ -6,7 +6,7 @@
    and answers them here, so the *same* app.js runs in both builds.
 
    A fetch shim rather than a forked app.js. The alternative — a second copy
-   of the 486-line file with its fetch calls edited out — is a fork that
+   of the whole file with its fetch calls edited out — is a fork that
    looks like a copy, and it rots the first time somebody fixes a bug in one
    of them. Everything under docs/app/js/ that is shared is copied byte for
    byte by tools/build_static.py; this file is the only thing standing
@@ -107,7 +107,7 @@
     },
 
     /* --------------------------------------------------------- /api/trips */
-    /* Not ported, on purpose. itinerary.py is 576 lines over a 0.6 MB
+    /* Not ported, on purpose. itinerary.py plans over a 0.6 MB
        timetable index built from TTC's static GTFS, and it answers "what
        time do I arrive", which is a claim that is either right or worthless.
        A partial port would print departures nobody can catch, and a wrong

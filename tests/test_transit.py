@@ -243,6 +243,16 @@ def test_a_non_finite_coordinate_is_refused(client, value):
     assert res.status_code == 400
 
 
+def test_a_coordinate_too_large_for_a_float_is_refused(client):
+    """JSON puts no limit on the size of a number, and Python parses a long
+    integer exactly, so float() was the first thing to see this one -- and
+    the OverflowError it raises was not among the errors _coord turned into
+    a 400. It was a 500 with a stack trace."""
+    res = client.post("/api/reach", json={"lat": 10 ** 400, "lon": -79.4})
+    assert res.status_code == 400
+    assert "'lat'" in res.get_json()["error"]
+
+
 def test_no_response_can_contain_nan(client):
     for path, body in [("/api/reach", {"lat": UNION[0], "lon": UNION[1]}),
                        ("/api/route", {"olat": UNION[0], "olon": UNION[1],
