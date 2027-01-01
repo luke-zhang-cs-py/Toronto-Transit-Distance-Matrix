@@ -11,6 +11,7 @@ asserted by name rather than by count.
 Nothing is downloaded. The one test of the download path replaces `fetch`.
 """
 
+import datetime as dt
 import json
 import os
 import zipfile
@@ -265,6 +266,25 @@ def test_the_command_reuses_an_archive_already_downloaded(monkeypatch, tmp_path,
     assert bs.main() == 0
     assert built == [os.path.join(str(tmp_path), "_gtfs.zip")]
     assert "(3 MB)" in capsys.readouterr().out
+
+
+def test_a_reused_archive_says_how_old_it_is(monkeypatch, tmp_path, capsys):
+    """Reusing the archive is how a rebuild after TTC's next release quietly
+    rebuilt the previous board period: the command printed the archive's
+    size and nothing about its age, so a months-old download looked like
+    the feed. It says when the archive was saved and how to get a new one."""
+    archive = tmp_path / "_gtfs.zip"
+    archive.write_bytes(b"zip")
+    saved = dt.datetime(2026, 9, 6, 12, 0).timestamp()
+    os.utime(archive, (saved, saved))
+    monkeypatch.setattr(bs, "PROJ", str(tmp_path))
+    monkeypatch.setattr(bs, "build", lambda path: None)
+    monkeypatch.setattr(bs, "fetch", lambda *a: pytest.fail("downloaded again"))
+    monkeypatch.setattr("sys.argv", ["build_schedule.py"])
+    assert bs.main() == 0
+    out = capsys.readouterr().out
+    assert "downloaded 2026-09-06" in out
+    assert "delete %s" % archive in out
 
 
 def test_the_command_downloads_when_there_is_no_archive(monkeypatch, tmp_path, capsys):
