@@ -130,6 +130,25 @@ def test_every_name_the_page_writes_as_html_is_escaped():
     assert not raw, "names interpolated into markup unescaped: %r" % raw
 
 
+@pytest.mark.parametrize("page", ["templates/index.html", "docs/app/index.html",
+                                  "docs/index.html"])
+def test_everything_the_pages_load_from_another_origin_is_pinned(page):
+    """Leaflet and its heat plugin come from cdnjs, and the page runs them
+    with the same access as its own scripts. Without an integrity hash a
+    changed file on the CDN -- compromised, or just replaced -- runs
+    unchecked; with one the browser refuses anything but the bytes this
+    repository was written against."""
+    html = read(os.path.join(ROOT, *page.split("/")))
+    tags = re.findall(r"<(?:script|link)\b[^>]*\b(?:src|href)=\"https?://[^\"]+\"[^>]*>",
+                      html)
+    loaded = [tag for tag in tags
+              if tag.startswith("<script") or 'rel="stylesheet"' in tag]
+    unpinned = [tag for tag in loaded
+                if not re.search(r'\bintegrity="sha(256|384|512)-[A-Za-z0-9+/=]+"', tag)
+                or 'crossorigin="anonymous"' not in tag]
+    assert not unpinned, "loaded from another origin without a hash: %r" % unpinned
+
+
 # Just enough browser for the page scripts to load in Node: every element is
 # a record of what was written to it and which listeners it was given, and
 # everything else (Leaflet, the map) accepts any call and returns more of
