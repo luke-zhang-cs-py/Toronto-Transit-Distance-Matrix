@@ -522,12 +522,34 @@ def test_plan_takes_an_aware_departure_too():
 
 
 @pytest.mark.parametrize("key,value", [("alternatives", 99), ("later", -1),
-                                       ("alternatives", "lots")])
+                                       ("alternatives", "lots"),
+                                       # Python's JSON parser reads Infinity,
+                                       # and 1e400 as infinity; int() of
+                                       # either is an OverflowError, which
+                                       # was a 500 rather than a 400.
+                                       ("later", float("inf")),
+                                       ("alternatives", float("-inf"))])
 def test_out_of_range_counts_are_refused(client, key, value):
     res = client.post("/api/trips", json={
         "olat": UNION[0], "olon": UNION[1], "dlat": FINCH[0], "dlon": FINCH[1],
         key: value, "live": False})
     assert res.status_code == 400
+
+
+@pytest.mark.parametrize("value", ["0001-01-01T00:00:00+00:00", "0001-01-01T00:10:00",
+                                   "9999-12-31T23:59:00", "9999-12-31T23:59:00-12:00"])
+def test_a_departure_at_the_edge_of_the_calendar_is_400_not_500(client, timetable, value):
+    """fromisoformat accepts any year datetime can hold, and the planner then
+    does arithmetic on it: converting an offset to Toronto, looking a day
+    either side for timetabled services (hence the timetable here), adding
+    the trip. At either end of the calendar one of those steps raised
+    OverflowError ("date value out of range"), which the caller saw as a
+    500."""
+    res = client.post("/api/trips", json={
+        "olat": UNION[0], "olon": UNION[1], "dlat": FINCH[0], "dlon": FINCH[1],
+        "departAt": value, "live": False})
+    assert res.status_code == 400
+    assert "departAt" in res.get_json()["error"]
 
 
 def test_the_live_endpoint_reports_schedule_coverage(client):
