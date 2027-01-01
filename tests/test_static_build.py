@@ -209,6 +209,36 @@ const trips = () => pending.filter((p) => p.url === '/api/trips');
     assert "did not answer" in out["noteAfterFailure"]
 
 
+def test_only_the_latest_origins_reach_is_painted(tmp_path):
+    """The same race as the trip planner's, on the map. Two clicks in quick
+    succession put two /api/reach requests in flight, and the first click's
+    answer, arriving second, painted its times around the second click's
+    marker -- with the "nearest stop" and the furthest-reach figure worked
+    out from the wrong origin. Left for later in the 5 October audit."""
+    source = read(os.path.join(ROOT, "static", "js", "app.js"))
+    probe = PAGE_STUBS + source + r"""
+NETWORK = { nodes: { a: { name: 'Stop A', lat: 43.60, lon: -79.40 },
+                     b: { name: 'Stop B', lat: 43.70, lon: -79.30 } }, edges: [] };
+const reaches = () => pending.filter((p) => p.url === '/api/reach');
+const answer = (request, times) =>
+  request.resolve({ ok: true, json: async () => ({ times, live: false }) });
+(async () => {
+  const first = setOrigin(43.60, -79.40);
+  const second = setOrigin(43.70, -79.30);
+  answer(reaches()[1], { b: 2.0, a: 9.0 });
+  await second;
+  answer(reaches()[0], { a: 1.0, b: 9.0 });
+  await first;
+  console.log(JSON.stringify({ times: currentTimes, origin: originLatLng,
+                               nearest: element('stName').textContent }));
+})();
+"""
+    out = run_node(tmp_path, probe)
+    assert out["origin"] == {"lat": 43.70, "lon": -79.30}
+    assert out["times"] == {"b": 2.0, "a": 9.0}, "the older answer replaced the newer"
+    assert out["nearest"] == "Stop B"
+
+
 def test_a_working_compass_does_not_ask_to_be_recalibrated(tmp_path):
     """Android Chrome fires deviceorientationabsolute and, beside it, a
     relative deviceorientation. The relative one replaced the location note
