@@ -436,13 +436,13 @@ footer a { color: inherit; }
  * stale quietly -- `python tools/refresh_figures.py` rewrites them. */
 
 var MODULES = [
-  { name: 'feeds/realtime.py',         lines: 601, stmts: 248, missed:  0, does: 'live headways, closures and detours from GTFS-realtime' },
-  { name: 'tools/build_buses.py',      lines: 479, stmts: 234, missed:  0, does: 'the GTFS archive -> network/bus_routes.json' },
-  { name: 'trips/itinerary.py',        lines: 588, stmts: 228, missed:  0, does: 'trips for a departure time, with clock times per leg' },
-  { name: 'tools/build_schedule.py',   lines: 356, stmts: 179, missed:  0, does: 'the GTFS archive -> the departures index' },
+  { name: 'feeds/realtime.py',         lines: 606, stmts: 249, missed:  0, does: 'live headways, closures and detours from GTFS-realtime' },
+  { name: 'tools/build_buses.py',      lines: 483, stmts: 235, missed:  0, does: 'the GTFS archive -> network/bus_routes.json' },
+  { name: 'trips/itinerary.py',        lines: 589, stmts: 225, missed:  0, does: 'trips for a departure time, with clock times per leg' },
+  { name: 'tools/build_schedule.py',   lines: 363, stmts: 181, missed:  0, does: 'the GTFS archive -> the departures index' },
   { name: 'tools/refresh_figures.py',  lines: 264, stmts: 139, missed:  0, does: 'rewrites the figures on this page from a fresh run' },
   { name: 'feeds/schedule.py',         lines: 325, stmts: 137, missed:  0, does: 'when the next one actually leaves, from the index' },
-  { name: 'app.py',                    lines: 310, stmts: 124, missed:  0, does: 'the HTTP surface; six endpoints and nothing else' },
+  { name: 'app.py',                    lines: 326, stmts: 130, missed:  0, does: 'the HTTP surface; six endpoints and nothing else' },
   { name: 'tools/build_static.py',     lines: 401, stmts: 111, missed:  0, does: 'the browser build in docs/app, checked against the Python' },
   { name: 'tools/project_schedule.py', lines: 220, stmts: 111, missed:  0, does: 'four years past the feed, labelled as a projection' },
   { name: 'trips/routing.py',          lines: 209, stmts:  99, missed:  0, does: 'Dijkstra reachability — the heat map' },
@@ -453,7 +453,7 @@ var MODULES = [
   { name: 'network/streetcars.py',     lines:  96, stmts:  29, missed:  0, does: 'the downtown grid, and its subway transfers' },
   { name: 'network/subway.py',         lines: 102, stmts:  13, missed:  0, does: 'Line 1 and Line 2 with their extensions' },
   { name: 'trips/geo.py',              lines:  48, stmts:  13, missed:  0, does: 'haversine and the walk time; both tools had a copy' },
-  { name: 'network/__init__.py',       lines:  29, stmts:   7, missed:  0, does: 'builds the graph in dependency order' },
+  { name: 'network/__init__.py',       lines:  31, stmts:   7, missed:  0, does: 'builds the graph in dependency order' },
   { name: 'feeds/__init__.py',         lines:   6, stmts:   0, missed:  0, does: 'the package: what TTC publishes, read in one place' },
   { name: 'trips/__init__.py',         lines:   6, stmts:   0, missed:  0, does: 'the package: coordinates in, itineraries out' }
 ];
@@ -465,24 +465,24 @@ var MODULES = [
 var OMITTED = [];
 
 var TESTS = [
-  { file: 'test_itinerary.py',         n: 52, of: 'departure times, transfers, and the FIFO guarantee' },
-  { file: 'test_transit.py',           n: 43, of: 'the graph, the routing, and the HTTP surface' },
+  { file: 'test_itinerary.py',         n: 58, of: 'departure times, transfers, and the FIFO guarantee' },
+  { file: 'test_transit.py',           n: 44, of: 'the graph, the routing, and the HTTP surface' },
   { file: 'test_realtime.py',          n: 38, of: 'two recorded feeds, one with a real Line 2 closure' },
   { file: 'test_theming.py',           n: 31, of: 'the themes: every token set, every pairing AA, dark with no JavaScript, the toggle' },
   { file: 'test_geo_gtfs.py',          n: 25, of: 'the two helpers both build tools used to duplicate' },
   { file: 'test_schedule.py',          n: 25, of: 'the index, the board period, and life without one' },
-  { file: 'test_realtime_degraded.py', n: 23, of: 'the live feed when it is slow, absent, corrupt, or unparseable' },
+  { file: 'test_realtime_degraded.py', n: 24, of: 'the live feed when it is slow, absent, corrupt, or unparseable' },
+  { file: 'test_static_build.py',      n: 19, of: 'the browser build: current, escaped, agreeing with the Python; page races' },
   { file: 'test_degraded.py',          n: 16, of: 'what it does when the data it wants is not there' },
   { file: 'test_refresh_figures.py',   n: 16, of: 'the tool that rewrites these figures, on a page of a few rows' },
-  { file: 'test_static_build.py',      n: 15, of: 'the browser build: current, escaped, agreeing with the Python; page races' },
+  { file: 'test_build_schedule.py',    n: 15, of: 'the departures index, built from a feed of a few rows' },
   { file: 'test_build_buses.py',       n: 14, of: 'the bus routes: thinning, hop times, transfers, islands' },
-  { file: 'test_build_schedule.py',    n: 14, of: 'the departures index, built from a feed of a few rows' },
   { file: 'test_published_figures.py', n: 13, of: 'the numbers on this page, against a fresh measurement' },
   { file: 'test_project_schedule.py',  n: 12, of: 'four years past the feed: the week repeated, the holidays on holiday service' },
-  { file: 'test_itinerary_edges.py',   n: 11, of: 'trips at the edges of what the planner can answer' }
+  { file: 'test_itinerary_edges.py',   n: 10, of: 'trips at the edges of what the planner can answer' }
 ];
 
-var TEST_LINES = 5003;
+var TEST_LINES = 5126;
 
 /* Which interpreter produced the statement counts above. It matters: coverage
  * counts a `with` block or a multi-line call differently between versions, so
