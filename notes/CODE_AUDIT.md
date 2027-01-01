@@ -4,6 +4,50 @@
 pass, kept as it was, and the [27 September pass](#27-september-2026-235-tests-100)
 at the end.*
 
+## 31 December 2026: maintenance pass, 360 tests, 100%
+
+Baseline 348 tests (346 passed, 2 skipped by design on 3.12), 1,845
+statements and 604 branches, none missed; flake8's real-error set clean.
+After: 360 tests, 1,852 statements (3.14, the page's interpreter), none
+missed. Every fix has a test that was run against the unfixed code and failed.
+
+| Kind | Found | Fix | Test |
+|---|---|---|---|
+| Runtime | `{"lat": <a 400-digit integer>}` was a 500: `float()` raised OverflowError, which `_coord` did not catch. | 400, naming the field. | `test_a_coordinate_too_large_for_a_float_is_refused` |
+| Runtime | `"later": Infinity` (or `1e400`) was a 500: `int(inf)` is an OverflowError. | 400. | two cases in `test_out_of_range_counts_are_refused` |
+| Out of bounds | A `departAt` in year 1 or 9999 was a 500 ("date value out of range") in the offset conversion, the timetable's day-either-side lookup or the trip arithmetic. | Years 2 to 9998 only. | `test_a_departure_at_the_edge_of_the_calendar_is_400_not_500` |
+| Integration | `realtime._fetch` did not catch `http.client.HTTPException`, so an `IncompleteRead` escaped `refresh()`: startup died, and the refresher left the last reading up, marked live, never aged out. `gtfs` had this fixed in September. | Caught; falls back to curl. | `test_a_read_cut_off_part_way_falls_back_to_curl` |
+| Workflow | `setOrigin` race, from the 5 October "left for later" list. | Reach requests numbered like trip requests. | `test_only_the_latest_origins_reach_is_painted` |
+| Security | Leaflet and leaflet.heat loaded from cdnjs with no integrity hash. | SHA-512 SRI on all three tags, checked in Chromium (and seen to block a wrong hash). | `test_everything_the_pages_load_from_another_origin_is_pinned` |
+| Workflow | `build_schedule.py` reuses `_gtfs.zip`, so a rebuild after TTC's next release rebuilt the old period with nothing said. | Prints the archive's date and what to delete. | `test_a_reused_archive_says_how_old_it_is` |
+
+**Smells fixed:** `build_buses` read stops.txt with an inline copy of
+`gtfs.stop_positions` (now the helper, and the structural test checks it),
+filtered on a literal `"3"` beside `gtfs.ROUTE_TYPE_BUS`, walked at a bare
+4.8 km/h beside `WALK_KMH`, wrote `3600` twice and `18.0` once unnamed, and
+initialised `out_routes`/`seen_ids` twice; `_later_departures` kept an
+`is None` guard only a monkeypatched test could reach; `import datetime`
+inside `load_services`; two docstrings quoting line counts that had drifted;
+`network/__init__.py`'s map missing `buses.py`.
+
+**Browser code:** approximate line coverage from V8 (`NODE_V8_COVERAGE`
+over `tests/test_static_build.py`, mapped back from the Node probes):
+`static/js/app.js` 44% -> 70% with the reach-race test, `here.js` 47%,
+`static-reach.js` 86%; `when.js` (one function extracted),
+`static-api.js` and `static-ui.js` are exercised only by the Chromium
+tests, which V8's Node coverage does not see.
+
+**Adaptive:** CI adds Python 3.14, the interpreter the page's figures are
+measured with, so the statement-count comparison runs somewhere. 3.10 is past
+end of life (October 2026) and still in the matrix: dropping it is a decision.
+
+**Left, for a decision:** `hop_minutes` never reads the medians `median_hops`
+computes -- the docstring and the commit that added them say hop times are
+the median over all trips, and the code uses the one representative trip's
+times. Using the medians changes `bus_routes.json`, which needs a rebuild
+from a current archive. `laterDepartures` is timetable-only, so it is always
+empty on projected dates.
+
 ## 5 October 2026, evening: the four-year projection, 257 tests, 100%
 
 Scope: what changed after the morning pass. That is `tools/project_schedule.py`,
