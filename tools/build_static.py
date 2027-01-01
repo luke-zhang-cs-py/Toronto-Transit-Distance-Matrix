@@ -16,7 +16,7 @@ JSON bundle would work on GitHub Pages and fail the moment somebody
 double-clicked index.html. A `<script src>` has no such restriction, so the
 same directory works both ways.
 
-What this build cannot do is plan a trip. itinerary.py is 576 lines against a
+What this build cannot do is plan a trip. itinerary.py plans against a
 timetable index built from TTC's static GTFS, and it answers "what time do
 you arrive" — a claim that is right or it is worthless. Approximating it
 would print departures nobody can catch, so the trip planner is switched off

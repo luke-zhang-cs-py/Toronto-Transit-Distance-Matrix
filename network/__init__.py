@@ -5,6 +5,8 @@ The `network` package is the transit graph, split by feature:
     subway.py      TTC Line 1 + Line 2, including their outer extensions
     streetcars.py  downtown streetcar grid + subway<->streetcar transfers
     regional.py    YRT/Viva, MiWay, and the highway-corridor hubs
+    buses.py       the TTC bus routes tools/build_buses.py generates into
+                   bus_routes.json, loaded last
 
 Build order matters: streetcars.build() adds transfer edges that assume
 subway stations already exist, and regional.build() connects onto both
