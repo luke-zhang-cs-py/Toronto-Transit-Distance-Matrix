@@ -44,6 +44,7 @@ somebody is standing on a platform. `Snapshot.live` is the honest flag, and
 /api/route reports it so the page can show what it is looking at.
 """
 
+import http.client
 import logging
 import re
 import subprocess
@@ -148,10 +149,14 @@ def _fetch(url, timeout=FETCH_TIMEOUT_SECONDS):
     curl verifies differently and succeeds. On a machine without that proxy
     the first branch is the one that runs.
     """
+    # HTTPException as well as OSError: a read cut off part way raises
+    # IncompleteRead, which is neither an OSError nor a URLError, and would
+    # otherwise escape refresh() altogether (see gtfs._fetch_once).
     try:
         with urllib.request.urlopen(url, timeout=timeout) as response:
             return response.read()
-    except (urllib.error.URLError, OSError, ValueError) as exc:
+    except (urllib.error.URLError, http.client.HTTPException, OSError,
+            ValueError) as exc:
         log.debug("urllib could not fetch %s (%s); trying curl", url, exc)
 
     # --fail, and the exit status read: curl without them hands back an HTTP
